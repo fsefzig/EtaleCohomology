@@ -36,14 +36,13 @@ open Polynomial MvPolynomial Ideal
 
 section
 
-noncomputable abbrev R₂ := MvPolynomial (Fin 2) ℤ
-noncomputable abbrev X1 : R₂ := X (0 : Fin 2)
-noncomputable abbrev X2 : R₂ := X (1 : Fin 2)
+private noncomputable abbrev R₂ := MvPolynomial (Fin 2) ℤ
+private noncomputable abbrev X1 : R₂ := X (0 : Fin 2)
+private noncomputable abbrev X2 : R₂ := X (1 : Fin 2)
 
-noncomputable def I_m : Ideal R₂ := span ({(X1 * X2 - 1 : R₂)} : Set R₂)
+private noncomputable abbrev I_m : Ideal R₂ := span ({(X1 * X2 - 1 : R₂)} : Set R₂)
 
-noncomputable def G : Scheme := AlgebraicGeometry.Spec (CommRingCat.of  (R₂ ⧸ I_m))
-
+noncomputable def 𝔾ₘ_scheme : Scheme := AlgebraicGeometry.Spec (CommRingCat.of  (R₂ ⧸ I_m))
 
 noncomputable instance 𝔾ₘ_ring_hom_equiv (R : CommRingCat) : (CommRingCat.of (R₂ ⧸ I_m)).Hom R ≃ Units R := by
   have e1 : CommRingCat.Hom (CommRingCat.of (R₂ ⧸ I_m)) R ≃
@@ -63,15 +62,12 @@ noncomputable instance 𝔾ₘ_ring_hom_equiv (R : CommRingCat) : (CommRingCat.o
           exact Quotient.ringHom_ext_iff.mpr rfl
         right_inv := by
           intro f
-          apply Subtype.ext
           exact rfl
           }
   have e2 : {f : R₂ →+* R | ∀ x ∈ I_m, f x = 0} ≃ Units R :=
       { toFun := fun f =>
-          let hgen : f.1 (X1 * X2 - 1 : R₂) = 0 := by
-            exact f.2 _ (Ideal.subset_span (by simp))
-          have hmul : f.1 X1 * f.1 X2 = 1 := by
-            exact sub_eq_zero.mp (by simpa [map_mul, _root_.map_sub, map_one] using hgen)
+          let hgen : f.1 (X1 * X2 - 1 : R₂) = 0 := f.2 _ (Ideal.subset_span (by simp))
+          have hmul : f.1 X1 * f.1 X2 = 1 := sub_eq_zero.mp (by simpa [map_mul, _root_.map_sub, map_one] using hgen)
           { val := f.1 X1
             inv := f.1 X2
             val_inv := hmul
@@ -91,25 +87,23 @@ noncomputable instance 𝔾ₘ_ring_hom_equiv (R : CommRingCat) : (CommRingCat.o
           refine MvPolynomial.ringHom_ext' ?_ ?_
           · ext n
             simp [MvPolynomial.eval₂Hom]
-
           simp [MvPolynomial.eval₂Hom]
-
         right_inv := by
           intro u
           apply Units.ext
-          simp [X1] }
+          exact eval₂Hom_X' (Int.castRingHom ↑R) (fun i ↦ if i = 0 then ↑u else ↑u⁻¹) 0
+      }
   exact e1.trans e2
 
-
-noncomputable instance 𝔾ₘ_hom_equiv (U : Scheme)  : U.Hom G ≃ Units Γ(U,⊤) := by
-  have e1' :
-      Scheme.Hom U G ≃
+noncomputable instance 𝔾ₘ_hom_equiv (U : Scheme)  : U.Hom 𝔾ₘ_scheme ≃ Units Γ(U,⊤) := by
+  have e1op :
+      Scheme.Hom U 𝔾ₘ_scheme ≃
         (Opposite.op Γ(U, ⊤) ⟶ Opposite.op (CommRingCat.of (R₂ ⧸ I_m))) := by
-    simpa [G] using
+    simpa [𝔾ₘ_scheme] using
       (ΓSpec.adjunction.homEquiv U (Opposite.op (CommRingCat.of (R₂ ⧸ I_m)))).symm
   have e1 :
-      Scheme.Hom U G ≃ CommRingCat.Hom (CommRingCat.of (R₂ ⧸ I_m)) Γ(U, ⊤) :=
-    e1'.trans Quiver.Hom.opEquiv.symm
+      Scheme.Hom U 𝔾ₘ_scheme ≃ CommRingCat.Hom (CommRingCat.of (R₂ ⧸ I_m)) Γ(U, ⊤) :=
+    e1op.trans Quiver.Hom.opEquiv.symm
   exact e1.trans (𝔾ₘ_ring_hom_equiv (R := Γ(U, ⊤)))
 
 end section
@@ -118,10 +112,9 @@ section
 
 variable (n : Nat)
 
-noncomputable def J : Ideal ℤ[X] := span ({((X: ℤ[X])^n - 1 )} : Set ℤ[X])
+noncomputable abbrev J : Ideal ℤ[X] := span ({((X: ℤ[X])^n - 1 )} : Set ℤ[X])
 
 noncomputable def μ := AlgebraicGeometry.Spec (CommRingCat.of (ℤ[X]⧸(J n)))
-
 
 noncomputable instance μ_ring_hom_equiv (R : CommRingCat) {n : ℕ} [NeZero n] : (CommRingCat.of (ℤ[X] ⧸ (J n))).Hom R ≃ rootsOfUnity n R := by
   have e1 : CommRingCat.Hom (CommRingCat.of (ℤ[X] ⧸ (J n))) R ≃
@@ -140,7 +133,6 @@ noncomputable instance μ_ring_hom_equiv (R : CommRingCat) {n : ℕ} [NeZero n] 
           exact Quotient.ringHom_ext_iff.mpr rfl
         right_inv := by
           intro f
-          apply Subtype.ext
           exact rfl
           }
 
@@ -151,40 +143,33 @@ noncomputable instance μ_ring_hom_equiv (R : CommRingCat) {n : ℕ} [NeZero n] 
             exact f.2 _ (Ideal.subset_span (by simp))
           by refine rootsOfUnity.mkOfPowEq (f.1 X) (sub_eq_zero.mp hgen)
           invFun := fun u =>
-          let g : ℤ[X] →+* R := Polynomial.eval₂RingHom (Int.castRingHom R) u.val
-          have : J n ≤ RingHom.ker g := by
-            refine Ideal.span_le.2 ?_
-            intro y hy
-            rcases Set.mem_singleton_iff.mp hy with rfl
-            simp[g]
-            apply (sub_eq_zero).mpr
-            apply (mem_rootsOfUnity' n _).mp
-            exact u.2
-          ⟨g, fun x hx => this hx⟩
-
+            let g : ℤ[X] →+* R := Polynomial.eval₂RingHom (Int.castRingHom R) u.val
+            have : J n ≤ RingHom.ker g := by
+              refine Ideal.span_le.2 ?_
+              intro y hy
+              rcases Set.mem_singleton_iff.mp hy with rfl
+              simp[g]
+              exact (sub_eq_zero).mpr ((mem_rootsOfUnity' n _).mp u.2)
+            ⟨g, fun x hx => this hx⟩
           left_inv := by
             intro f
             apply Subtype.ext
-            refine Polynomial.ringHom_ext' ?_ ?_
-            · ext n; simp
-            simp
+            exact Polynomial.ringHom_ext' (by ext n; simp) (by simp)
           right_inv := by
             intro f
-            apply Subtype.ext
             simp [rootsOfUnity.mkOfPowEq, Units.ofPowEqOne, Units.ofPow, Units.leftOfMul]
             }
   exact e1.trans e2
 
-
 noncomputable instance μ_hom_equiv (U : Scheme) {n : ℕ} [NeZero n]: U.Hom (μ n) ≃ rootsOfUnity n Γ(U,⊤) := by
-  have e1' :
+  have e1op :
         Scheme.Hom U (μ n) ≃
           (Opposite.op Γ(U, ⊤) ⟶ Opposite.op (CommRingCat.of (ℤ[X] ⧸ (J n)))) := by
       simpa [μ] using
         (ΓSpec.adjunction.homEquiv U (Opposite.op (CommRingCat.of (ℤ[X] ⧸ (J n))))).symm
   have e1 :
         Scheme.Hom U (μ n) ≃ CommRingCat.Hom (CommRingCat.of (ℤ[X] ⧸ (J n))) Γ(U, ⊤) :=
-      e1'.trans Quiver.Hom.opEquiv.symm
+      e1op.trans Quiver.Hom.opEquiv.symm
 
   exact e1.trans (μ_ring_hom_equiv (R := Γ(U, ⊤)))
 
@@ -194,9 +179,9 @@ section
 
 variable (X : Scheme.{u})
 
-noncomputable instance subcanonical_etale : etaleTopology.Subcanonical := sorry
+noncomputable instance etaleTopology_subcanonical : etaleTopology.Subcanonical := sorry
 
-noncomputable abbrev f_u {U V : Schemeᵒᵖ} (f : U ⟶ V) : Units (Γ.obj U) →* Units (Γ.obj V) :=
+private noncomputable abbrev f_u {U V : Schemeᵒᵖ} (f : U ⟶ V) : Units (Γ.obj U) →* Units (Γ.obj V) :=
   Units.map ((Γ.map f).hom)
 
 noncomputable abbrev 𝔾ₘ_val' : Schemeᵒᵖ ⥤ CommGrpCat where
@@ -210,10 +195,9 @@ noncomputable abbrev 𝔾ₘ_val' : Schemeᵒᵖ ⥤ CommGrpCat where
 
 noncomputable def 𝔾ₘ_val :  Schemeᵒᵖ ⥤ AddCommGrpCat.{u} := 𝔾ₘ_val' ⋙ commGroupAddCommGroupEquivalence.functor
 
-noncomputable instance 𝔾ₘ_RepresentableBy : RepresentableBy (𝔾ₘ_val ⋙ (forget AddCommGrpCat)) G  where
+noncomputable instance 𝔾ₘ_RepresentableBy : RepresentableBy (𝔾ₘ_val ⋙ (forget AddCommGrpCat)) 𝔾ₘ_scheme  where
   homEquiv := by
     intro U
-    simp[𝔾ₘ_val, CategoryTheory.forget, _root_.Additive]
     exact 𝔾ₘ_hom_equiv U
   homEquiv_comp := by
     intro U V f g
@@ -226,7 +210,6 @@ noncomputable instance 𝔾ₘ : Sheaf etaleTopology AddCommGrpCat.{u} where
   val := 𝔾ₘ_val
   cond := isSheaf_𝔾ₘ
 
-
 lemma μ_natural {U V : Schemeᵒᵖ} (f : U ⟶ V) (n : ℕ) (x : rootsOfUnity n (Γ.obj U)) : ((f_u f) (x : Units (Γ.obj U))) ^ n = 1 := by
   calc
    (f_u f (x : Units (Γ.obj U))) ^ n = (f_u f) ((x : Units (Γ.obj U)) ^ n) := by
@@ -236,8 +219,7 @@ lemma μ_natural {U V : Schemeᵒᵖ} (f : U ⟶ V) (n : ℕ) (x : rootsOfUnity 
      exact (x.2 : (x : Units (Γ.obj U)) ^ n = 1)
     _ = 1 := by exact MonoidHom.map_one (f_u f)
 
-
-noncomputable abbrev μ_val' (n: ℕ) : Schemeᵒᵖ ⥤ CommGrpCat where
+private noncomputable abbrev μ_val' (n: ℕ) : Schemeᵒᵖ ⥤ CommGrpCat where
           obj U := CommGrpCat.of (rootsOfUnity n (Γ.obj U))
           map f := CommGrpCat.ofHom ({
             toFun := fun x => ⟨(f_u f).restrict (rootsOfUnity n (Γ.obj _)) x, μ_natural f n x⟩
@@ -254,7 +236,6 @@ noncomputable abbrev μ_val' (n: ℕ) : Schemeᵒᵖ ⥤ CommGrpCat where
 
 noncomputable def μ_val (n : ℕ) : Schemeᵒᵖ ⥤ AddCommGrpCat := μ_val' n ⋙ commGroupAddCommGroupEquivalence.functor
 
-
 noncomputable def μ_RepresentableBy_μ (n : ℕ) [NeZero n]: RepresentableBy (μ_val n ⋙ (forget AddCommGrpCat)) (μ n)  where
   homEquiv := by intro U; exact μ_hom_equiv U
 
@@ -264,9 +245,7 @@ noncomputable def μ_RepresentableBy_μ (n : ℕ) [NeZero n]: RepresentableBy (�
     ext
     rfl
 
-
 theorem isSheaf_μ (n : ℕ) : IsSheaf etaleTopology (μ_val n) := by sorry
-
 
 noncomputable instance μ_sheaf (n : ℕ) : Sheaf etaleTopology AddCommGrpCat where
   val := μ_val n
